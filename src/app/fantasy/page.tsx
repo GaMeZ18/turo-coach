@@ -101,7 +101,7 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
     const pr = liga.precioDuo(l), prAntes = liga.precioDuo(sumarDias(l, -7));
     const ultima = liga.terminadas[liga.terminadas.length - 1] ?? sumarDias(l, -7);
     const solo = q.config.solo?.[l];
-    // Jornada de un solo equipo: solo su dúo y sin bloqueos de la jornada anterior
+    // Jornada de un solo equipo: solo su dúo, y sin bloqueo (es el único y es obligatorio)
     const semUlt = liga.semanaDuo(ultima), desc = liga.descansan(l), bloq = solo ? new Set<string>() : liga.bloqueados(yo.id, l);
     return [...liga.duos.values()].filter((d) => !solo || d.equipoId === solo).map((d) => {
       const p = pr.get(d.id)!, a = prAntes.get(d.id);
@@ -133,8 +133,8 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
     const pr = liga.precio(l), prAntes = liga.precio(sumarDias(l, -7));
     const ultima = liga.terminadas[liga.terminadas.length - 1] ?? sumarDias(l, -7);
     const solo = q.config.solo?.[l];
-    // Jornada de un solo equipo: solo sus jugadores y sin bloqueos de la jornada anterior
-    const semUlt = liga.semana(ultima), desc = liga.descansan(l), bloq = solo ? new Set<string>() : liga.bloqueados(yo.id, l);
+    // Jornada de un solo equipo: solo sus jugadores (los bloqueos de la jornada anterior siguen)
+    const semUlt = liga.semana(ultima), desc = liga.descansan(l), bloq = liga.bloqueados(yo.id, l);
     return [...liga.jugadores.values()].filter((j) => !solo || j.equipoId === solo).map((j) => {
       const p = pr.get(j.id)!, a = prAntes.get(j.id);
       return {
@@ -965,7 +965,7 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
             <li>Una jornada es cada semana. Los fichajes se abren el <strong>lunes a las 9:30</strong> y se cierran cuando empieza el primer partido.</li>
             <li>Tienes <strong>{PRESUPUESTO} ⭐</strong> para <strong>5 titulares, 1 suplente y 1 dúo técnico</strong>. Cada jugador cuesta de 4 a 15 ⭐ según sus últimas 4 jornadas, y el precio no cambia en toda la semana.</li>
             <li>Máximo <strong>2 titulares del mismo equipo</strong>. El <strong>capitán</strong> puntúa doble.</li>
-            <li>⚠️ <strong>Jornadas especiales:</strong> si una semana solo juega un equipo, esa jornada solo se fichan sus jugadores, sin el límite de 2 por equipo y sin bloqueos, y es el partido de la jornada (×1,5). Se avisa en Fichajes.</li>
+            <li>⚠️ <strong>Jornadas especiales:</strong> si una semana solo juega un equipo, esa jornada solo se fichan sus jugadores, sin el límite de 2 por equipo, y es el partido de la jornada (×1,5). Los jugadores bloqueados siguen bloqueados; el dúo técnico de ese equipo no se bloquea (es el único que juega). Se avisa en Fichajes.</li>
             <li>El <strong>suplente</strong> entra solo si un titular no juega.</li>
             <li>A quien fiches una jornada no lo puedes fichar la siguiente (el suplente, solo si llegó a entrar).</li>
             <li>Si alguien juega en dos equipos, eliges con cuál puntúa.</li>

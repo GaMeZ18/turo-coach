@@ -110,7 +110,7 @@ export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos 
   const AvisoSolo = soloEquipo && (
     <div className="rounded-xl border border-[var(--fx-oro)]/60 bg-[var(--fx-oro)]/10 p-3 text-sm">
       <p className="font-bold">⚠️ Jornada especial: solo juega el {soloEquipo}</p>
-      <p className="mt-0.5 fx-suave">Esta semana solo se fichan jugadoras de ese equipo, sin el límite de 2 por equipo y sin bloqueos. Es el partido de la jornada: todo puntúa ×1,5.</p>
+      <p className="mt-0.5 fx-suave">Esta semana solo se fichan jugadoras de ese equipo y sin el límite de 2 por equipo (las bloqueadas por la jornada anterior siguen bloqueadas). Es el partido de la jornada: todo puntúa ×1,5.</p>
     </div>
   );
   const Mensaje = msg && <p className={`rounded-lg p-2 text-sm ${msg.ok ? "bg-green-900/50 text-green-100" : "bg-red-900/60 text-red-100"}`}>{msg.t}</p>;
