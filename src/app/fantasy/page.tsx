@@ -95,11 +95,15 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
     const pos = posicion(clasif.get(equipoId), p.rival);
     return `${p.local ? "vs" : "@"} ${p.rival ?? "?"}${pos ? ` (${pos.pos}º)` : ""}`;
   };
+  /** Jornada especial de un solo equipo: su nombre (o null si es una jornada normal) */
+  const soloNombre = (l: string) => { const e = q.config.solo?.[l]; return e ? [...liga.jugadores.values()].find((j) => j.equipoId === e)?.equipo ?? "un solo equipo" : null; };
   const duosDe = (l: string): DuoMercado[] => {
     const pr = liga.precioDuo(l), prAntes = liga.precioDuo(sumarDias(l, -7));
     const ultima = liga.terminadas[liga.terminadas.length - 1] ?? sumarDias(l, -7);
-    const semUlt = liga.semanaDuo(ultima), desc = liga.descansan(l), bloq = liga.bloqueados(yo.id, l);
-    return [...liga.duos.values()].map((d) => {
+    const solo = q.config.solo?.[l];
+    // Jornada de un solo equipo: solo su dúo y sin bloqueos de la jornada anterior
+    const semUlt = liga.semanaDuo(ultima), desc = liga.descansan(l), bloq = solo ? new Set<string>() : liga.bloqueados(yo.id, l);
+    return [...liga.duos.values()].filter((d) => !solo || d.equipoId === solo).map((d) => {
       const p = pr.get(d.id)!, a = prAntes.get(d.id);
       return { id: d.id, nombre: d.nombre, equipo: d.equipo, equipoId: d.equipoId, precio: p.precio, media: p.media, tendencia: a ? Math.sign(p.precio - a.precio) : 0,
         ultimo: semUlt.get(d.id)?.jugo ? semUlt.get(d.id)!.puntos : null, descansa: desc.has(d.equipoId), bloqueado: bloq.has(d.id), rival: rivalDe(d.equipoId, l) };
@@ -128,8 +132,10 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
   const mercadoDe = (l: string): JugadorMercado[] => {
     const pr = liga.precio(l), prAntes = liga.precio(sumarDias(l, -7));
     const ultima = liga.terminadas[liga.terminadas.length - 1] ?? sumarDias(l, -7);
-    const semUlt = liga.semana(ultima), desc = liga.descansan(l), bloq = liga.bloqueados(yo.id, l);
-    return [...liga.jugadores.values()].map((j) => {
+    const solo = q.config.solo?.[l];
+    // Jornada de un solo equipo: solo sus jugadores y sin bloqueos de la jornada anterior
+    const semUlt = liga.semana(ultima), desc = liga.descansan(l), bloq = solo ? new Set<string>() : liga.bloqueados(yo.id, l);
+    return [...liga.jugadores.values()].filter((j) => !solo || j.equipoId === solo).map((j) => {
       const p = pr.get(j.id)!, a = prAntes.get(j.id);
       return {
         id: j.id, persona: j.persona, nombre: j.nombre, dorsal: j.dorsal, equipo: j.equipo, equipoId: j.equipoId, chica: j.chica,
@@ -203,7 +209,7 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
         <InstalarFantasy />
         {!yo.perfil_id && <AvisosFantasy clavePublica={VAPID_PUBLICO} />}
         {l ? (
-          <Fichajes modo="equipo" jornada={l} nombre={nombreJornada(q.config.inicio, l, q.config.anuladas)} cierre={liga.cierre(l)} mercado={mercadoDe(l)} duos={duosDe(l)}
+          <Fichajes modo="equipo" jornada={l} nombre={nombreJornada(q.config.inicio, l, q.config.anuladas)} cierre={liga.cierre(l)} mercado={mercadoDe(l)} duos={duosDe(l)} soloEquipo={soloNombre(l)}
             actual={al ? { titulares: al.titulares.map((t) => t.id), suplente: al.suplente?.id ?? null, capitan: al.capitan, comodin: (al.comodin as Comodin | null) ?? null, duo: al.duo?.id ?? null } : null}
             comodinesUsados={Object.fromEntries(Object.entries(yo.comodines ?? {}).filter(([, v]) => v !== l)) as Partial<Record<Comodin, string>>} presupuesto={PRESUPUESTO - gastoEspias} />
         ) : <Cerrado />}
@@ -241,7 +247,7 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
       </details>
     );
     cuerpo = l ? (<div className="space-y-3">{Rentables}
-      <Fichajes modo="mercado" jornada={l} nombre={nombreJornada(q.config.inicio, l, q.config.anuladas)} cierre={liga.cierre(l)} mercado={mercadoDe(l)} duos={duosDe(l)}
+      <Fichajes modo="mercado" jornada={l} nombre={nombreJornada(q.config.inicio, l, q.config.anuladas)} cierre={liga.cierre(l)} mercado={mercadoDe(l)} duos={duosDe(l)} soloEquipo={soloNombre(l)}
         actual={(() => { const al = liga.alineacion(yo.id, l); return al ? { titulares: al.titulares.map((t) => t.id), suplente: al.suplente?.id ?? null, capitan: al.capitan, comodin: (al.comodin as Comodin | null) ?? null, duo: al.duo?.id ?? null } : null; })()}
         comodinesUsados={{}} presupuesto={PRESUPUESTO - (await misEspias(yo.id, l)).size * COSTE_ESPIA} /></div>
     ) : <div className="space-y-3"><Cerrado />{Rentables}</div>;
@@ -959,6 +965,7 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
             <li>Una jornada es cada semana. Los fichajes se abren el <strong>lunes a las 9:30</strong> y se cierran cuando empieza el primer partido.</li>
             <li>Tienes <strong>{PRESUPUESTO} ⭐</strong> para <strong>5 titulares, 1 suplente y 1 dúo técnico</strong>. Cada jugador cuesta de 4 a 15 ⭐ según sus últimas 4 jornadas, y el precio no cambia en toda la semana.</li>
             <li>Máximo <strong>2 titulares del mismo equipo</strong>. El <strong>capitán</strong> puntúa doble.</li>
+            <li>⚠️ <strong>Jornadas especiales:</strong> si una semana solo juega un equipo, esa jornada solo se fichan sus jugadores, sin el límite de 2 por equipo y sin bloqueos, y es el partido de la jornada (×1,5). Se avisa en Fichajes.</li>
             <li>El <strong>suplente</strong> entra solo si un titular no juega.</li>
             <li>A quien fiches una jornada no lo puedes fichar la siguiente (el suplente, solo si llegó a entrar).</li>
             <li>Si alguien juega en dos equipos, eliges con cuál puntúa.</li>

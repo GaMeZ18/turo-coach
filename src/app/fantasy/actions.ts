@@ -153,15 +153,19 @@ export async function guardarEquipo(d: { titulares: string[]; suplente: string |
   if (new Set(personas).size !== personas.length) return { error: "No puedes fichar dos veces a la misma persona (aunque juegue en dos equipos)." };
   const porEq = new Map<string, number>();
   for (const id of ids) { const e = liga.jugadores.get(id)!.equipoId; porEq.set(e, (porEq.get(e) ?? 0) + 1); }
-  if ([...porEq.values()].some((n) => n > MAX_POR_EQUIPO)) return { error: `Máximo ${MAX_POR_EQUIPO} titulares del mismo equipo.` };
+  // Jornada especial de un solo equipo: solo sus jugadores, sin límite por equipo ni bloqueos
+  const solo = q.config.solo?.[l];
+  if (solo && js.some((j) => j!.equipoId !== solo)) return { error: "Esta jornada solo se pueden fichar jugadoras del equipo que juega." };
+  if (!solo && [...porEq.values()].some((n) => n > MAX_POR_EQUIPO)) return { error: `Máximo ${MAX_POR_EQUIPO} titulares del mismo equipo.` };
   if (!ids.includes(d.capitan)) return { error: "Elige un capitán entre tus titulares." };
-  const bloq = liga.bloqueados(q.participante.id, l);
+  const bloq = solo ? new Set<string>() : liga.bloqueados(q.participante.id, l);
   const bloqueado = js.find((j) => bloq.has(j!.persona));
   if (bloqueado) return { error: `${bloqueado!.nombre} está bloqueado esta jornada (lo fichaste la anterior).` };
   // Dúo técnico (obligatorio)
   if (!d.duo) return { error: "Elige tu dúo técnico." };
   const duo = liga.duos.get(d.duo);
   if (!duo) return { error: "Ese dúo técnico no está disponible. Recarga la página." };
+  if (solo && duo.equipoId !== solo) return { error: "Esta jornada solo vale el dúo técnico del equipo que juega." };
   if (bloq.has(duo.id)) return { error: `El dúo técnico ${duo.nombre} está bloqueado esta jornada (lo fichaste la anterior).` };
   const precioDuo = liga.precioDuo(l).get(duo.id)?.precio ?? 5;
   // Comodín: uno por jornada y cada uno una vez por temporada

@@ -11,7 +11,7 @@ export const ADMIN_FANTASY = "60fb55be-45e2-4f5d-addc-35aaf44b7610"; // Juan Gá
 export const COOKIE_FANTASY = "fantasy_sesion";
 
 export type Prueba = { inicio: string; jornada: string; especial: string | null; alineacionAdmin: boolean };
-export type Config = { abierto: boolean; inicio: string; premio: string | null; especiales: Record<string, string[]>; anuladas: string[]; campeon: string | null; cerrada: boolean; prueba: Prueba | null; duos: Record<string, string>; version?: string };
+export type Config = { abierto: boolean; inicio: string; premio: string | null; especiales: Record<string, string[]>; anuladas: string[]; campeon: string | null; cerrada: boolean; prueba: Prueba | null; duos: Record<string, string>; version?: string; solo?: Record<string, string> };
 export type Participante = { id: string; perfil_id: string | null; alias: string; nombre: string; mostrar: string | null; contacto: string | null; silenciado: boolean; silenciado_hasta: string | null; comodines: Partial<Record<Comodin, string>>; emoji: string | null; color: string | null; foto: string | null; created_at: string };
 export const CAMPOS_PARTICIPANTE = "id, perfil_id, alias, nombre, mostrar, contacto, silenciado, silenciado_hasta, comodines, emoji, color, foto, created_at";
 /** "Juan Gámez Gómez" → "Juan G." */
@@ -40,8 +40,8 @@ export function pinOk(pin: string, guardado: string | null) {
 export const nuevaSesion = () => randomBytes(24).toString("hex");
 
 export async function leerConfig(): Promise<Config> {
-  const { data } = await db().from("fantasy_config").select("abierto, inicio, premio, especiales, anuladas, campeon, cerrada, prueba, duos, version").eq("id", 1).single();
-  return { abierto: !!data?.abierto, inicio: data?.inicio ?? "2026-11-09", premio: data?.premio ?? null, especiales: (data?.especiales ?? {}) as Record<string, string[]>, anuladas: data?.anuladas ?? [], campeon: data?.campeon ?? null, cerrada: !!data?.cerrada, prueba: (data?.prueba as Prueba | null) ?? null, duos: (data?.duos ?? {}) as Record<string, string>, version: (data?.version as string | undefined) ?? "" };
+  const { data } = await db().from("fantasy_config").select("abierto, inicio, premio, especiales, anuladas, campeon, cerrada, prueba, duos, version, solo").eq("id", 1).single();
+  return { abierto: !!data?.abierto, inicio: data?.inicio ?? "2026-11-09", premio: data?.premio ?? null, especiales: (data?.especiales ?? {}) as Record<string, string[]>, anuladas: data?.anuladas ?? [], campeon: data?.campeon ?? null, cerrada: !!data?.cerrada, prueba: (data?.prueba as Prueba | null) ?? null, duos: (data?.duos ?? {}) as Record<string, string>, version: (data?.version as string | undefined) ?? "", solo: (data?.solo ?? {}) as Record<string, string> };
 }
 
 /** Quién está mirando: usuario de la app (staff) y/o participante del fantasy */

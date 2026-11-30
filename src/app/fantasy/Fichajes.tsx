@@ -33,8 +33,8 @@ function useBorrador(jornada: string, inicial: Equipo) {
   return { e, cambiar, limpiar, listo };
 }
 
-export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos = [], actual, comodinesUsados, presupuesto }: {
-  modo: "equipo" | "mercado"; jornada: string; nombre: string; cierre: string; mercado: JugadorMercado[]; duos?: DuoMercado[];
+export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos = [], actual, comodinesUsados, presupuesto, soloEquipo = null }: {
+  modo: "equipo" | "mercado"; jornada: string; nombre: string; cierre: string; mercado: JugadorMercado[]; duos?: DuoMercado[]; soloEquipo?: string | null;
   actual: Equipo | null; comodinesUsados: Partial<Record<Comodin, string>>; presupuesto: number;
 }) {
   const porId = useMemo(() => new Map(mercado.map((j) => [j.id, j])), [mercado]);
@@ -70,7 +70,7 @@ export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos 
     setMsg(null);
     const m = motivo(j); if (m) return setMsg({ t: m });
     if (tit.length < 5) {
-      if (tit.filter((id) => porId.get(id)?.equipoId === j.equipoId).length >= MAX_POR_EQUIPO) return setMsg({ t: `Ya tienes ${MAX_POR_EQUIPO} titulares de ${j.equipo}. Ponlo de suplente cuando tengas los 5.` });
+      if (!soloEquipo && tit.filter((id) => porId.get(id)?.equipoId === j.equipoId).length >= MAX_POR_EQUIPO) return setMsg({ t: `Ya tienes ${MAX_POR_EQUIPO} titulares de ${j.equipo}. Ponlo de suplente cuando tengas los 5.` });
       cambiar({ ...e, titulares: [...tit, j.id], capitan: e.capitan ?? j.id });
       setMsg({ ok: true, t: `${j.nombre} fichado (${tit.length + 1}/5).` });
     } else if (!sup) { cambiar({ ...e, suplente: j.id }); setMsg({ ok: true, t: `${j.nombre} de suplente.` }); }
@@ -107,12 +107,19 @@ export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos 
       {sinGuardar && <span className="rounded bg-[var(--fx-oro)] px-1.5 py-0.5 text-[10px] font-bold text-black">SIN GUARDAR</span>}
     </div>
   );
+  const AvisoSolo = soloEquipo && (
+    <div className="rounded-xl border border-[var(--fx-oro)]/60 bg-[var(--fx-oro)]/10 p-3 text-sm">
+      <p className="font-bold">⚠️ Jornada especial: solo juega el {soloEquipo}</p>
+      <p className="mt-0.5 fx-suave">Esta semana solo se fichan jugadoras de ese equipo, sin el límite de 2 por equipo y sin bloqueos. Es el partido de la jornada: todo puntúa ×1,5.</p>
+    </div>
+  );
   const Mensaje = msg && <p className={`rounded-lg p-2 text-sm ${msg.ok ? "bg-green-900/50 text-green-100" : "bg-red-900/60 text-red-100"}`}>{msg.t}</p>;
 
   if (modo === "mercado") {
     return (
       <div className="space-y-3">
         <h1 className="fx-display text-2xl">📋 Mercado · {nombre}</h1>
+        {AvisoSolo}
         {Estrellas}
         <div className="flex gap-2">
           <div className="relative flex-1"><Search size={16} className="absolute left-2.5 top-2.5 fx-suave" /><input className="fx-input !pl-8" placeholder="Buscar jugador…" value={q} onChange={(ev) => setQ(ev.target.value)} /></div>
@@ -235,6 +242,7 @@ export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos 
         <p className="fx-display text-lg">Tu equipo · {nombre}</p>
       </div>
       <p className="text-xs fx-suave">ⓘ Puedes cambiarlo hasta el <strong className="text-white">{fechaCierre}</strong> (empieza el primer partido).</p>
+      {AvisoSolo}
       {Estrellas}
       <div className="space-y-1.5">
         {[0, 1, 2, 3, 4].map((i) => <Fila key={i} id={tit[i]} i={i} />)}
