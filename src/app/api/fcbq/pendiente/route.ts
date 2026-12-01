@@ -9,7 +9,8 @@ export const dynamic = "force-dynamic";
  * Solo cuentan los equipos que tienen estadísticas en la FCBQ, y durante 30 horas después del partido.
  */
 export async function GET() {
-  const cabeceras = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
+  // 2 minutos en la caché de Vercel: lo piden todas las extensiones cada 10 min y la respuesta es la misma para todos
+  const cabeceras = { "Access-Control-Allow-Origin": "*", "Cache-Control": "public, s-maxage=120, stale-while-revalidate=60" };
   const db = adminClient();
   if (!db) return NextResponse.json({ pendiente: false }, { headers: cabeceras });
   const ahora = Date.now();

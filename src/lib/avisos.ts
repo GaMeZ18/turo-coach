@@ -282,8 +282,9 @@ export async function enviarAvisos(db: SupabaseClient, hoy = hoyLocal()) {
     }
   } catch { /* que no rompa el resto de avisos */ }
 
-  // 8) Fantasy Turó: viernes «haz tu equipo», 2 h antes del cierre, lunes «tus puntos», insignias nuevas y resumen del chat
-  try {
+  // 8) Fantasy Turó: viernes «haz tu equipo», 2 h antes del cierre, lunes «tus puntos», insignias nuevas y resumen del chat.
+  //    Solo en la primera pasada de cada hora: recalcular el Fantasy cada 15 min era lo que más CPU gastaba de los avisos.
+  if (new Date(ahora).getUTCMinutes() < 15) try {
     const { leerConfig, cargarLiga, ADMIN_FANTASY, migrarFotosFantasy } = await import("./fantasy/datos");
     await migrarFotosFantasy().catch(() => null); // fotos de perfil antiguas → almacenamiento
     const { nombreJornada, INSIGNIAS } = await import("./fantasy/motor");

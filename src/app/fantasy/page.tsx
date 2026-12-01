@@ -21,6 +21,9 @@ import { MiJornada } from "./Piezas";
 import { BarrasPuntos, GraficaPrecio } from "./Bolsa";
 import { Camiseta, Escudo, Marco, Nombre, pts } from "./ui";
 
+
+/** Datos derivados de cada cálculo de la liga (iguales para todos): se reutilizan mientras dure el cálculo */
+const DERIVADOS = new WeakMap<object, { porJugador: Map<string, { base: number; fecha: string; lunes: string }[]>; rentables: { id: string; pj: number; puntos: number; ratio: number }[] | null }>();
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Fantasy Turó", description: "La liga fantasy del CB Turó de la Peira", robots: { index: false },
@@ -110,15 +113,23 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
     }).sort((a, b) => b.precio - a.precio);
   };
   // Forma (últimos 3 partidos frente a su media) y rentabilidad (puntos por estrella en la temporada)
-  const porJugador = new Map<string, { base: number; fecha: string; lunes: string }[]>();
-  for (const a of liga.actuaciones) if (a.jugo) { const x = porJugador.get(a.jugador) ?? []; x.push({ base: a.base, fecha: a.fecha, lunes: a.lunes }); porJugador.set(a.jugador, x); }
+  // (Lo mismo para todos los visitantes: se guarda junto al cálculo de la liga y no se rehace en cada visita)
+  const deriv = DERIVADOS.get(liga) ?? (() => {
+    const pj = new Map<string, { base: number; fecha: string; lunes: string }[]>();
+    for (const a of liga.actuaciones) if (a.jugo) { const x = pj.get(a.jugador) ?? []; x.push({ base: a.base, fecha: a.fecha, lunes: a.lunes }); pj.set(a.jugador, x); }
+    const d = { porJugador: pj, rentables: null as { id: string; pj: number; puntos: number; ratio: number }[] | null };
+    DERIVADOS.set(liga, d);
+    return d;
+  })();
+  const porJugador = deriv.porJugador;
   const formaDe = (id: string) => {
     const xs = [...(porJugador.get(id) ?? [])].sort((a, b) => b.fecha.localeCompare(a.fecha));
     if (xs.length < 4) return 0;
     const media = xs.reduce((s, x) => s + x.base, 0) / xs.length, ult = xs.slice(0, 3).reduce((s, x) => s + x.base, 0) / 3;
     return ult >= media + 2 && ult >= media * 1.25 ? 1 : ult <= media - 2 && ult <= media * 0.75 ? -1 : 0;
   };
-  const rentables = () => {
+  const rentables = () => deriv.rentables ??= calcRentables();
+  const calcRentables = () => {
     const precios = new Map<string, ReturnType<typeof liga.precio>>();
     const pr = (l: string) => { if (!precios.has(l)) precios.set(l, liga.precio(l)); return precios.get(l)!; };
     const inicioT = q.config.inicio;

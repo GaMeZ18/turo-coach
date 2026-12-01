@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 
+// Fijo: se genera al desplegar y lo sirve la caché de Vercel (sin gastar CPU en cada visita)
+export const dynamic = "force-static";
+
 /** Manifest propio: instalada en el móvil, se abre directamente en el Fantasy (no en el login de la app) */
 export function GET() {
   return NextResponse.json({

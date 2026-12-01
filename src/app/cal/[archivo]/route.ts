@@ -73,7 +73,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ archivo:
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
       "Content-Disposition": `inline; filename="cbturo.ics"`,
-      "Cache-Control": "public, max-age=900",
+      // La caché de Vercel lo sirve 30 min sin volver a generarlo (los calendarios lo piden muy a menudo)
+      "Cache-Control": "public, max-age=900, s-maxage=1800, stale-while-revalidate=86400",
     },
   });
 }
