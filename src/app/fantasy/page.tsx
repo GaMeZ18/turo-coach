@@ -98,6 +98,8 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
     const pos = posicion(clasif.get(equipoId), p.rival);
     return `${p.local ? "vs" : "@"} ${p.rival ?? "?"}${pos ? ` (${pos.pos}º)` : ""}`;
   };
+  /** Equipos que juegan el partido de la jornada (×1,5) en la jornada l */
+  const equiposEspeciales = (l: string) => new Set((q.config.especiales[l] ?? []).map((id) => partidos.find((p) => p.id === id)?.equipo_id).filter(Boolean) as string[]);
   /** Jornada especial de un solo equipo: su nombre (o null si es una jornada normal) */
   const soloNombre = (l: string) => { const e = q.config.solo?.[l]; return e ? [...liga.jugadores.values()].find((j) => j.equipoId === e)?.equipo ?? "un solo equipo" : null; };
   const duosDe = (l: string): DuoMercado[] => {
@@ -106,10 +108,11 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
     const solo = q.config.solo?.[l];
     // Jornada de un solo equipo: solo su dúo, y sin bloqueo (es el único y es obligatorio)
     const semUlt = liga.semanaDuo(ultima), desc = liga.descansan(l), bloq = solo ? new Set<string>() : liga.bloqueados(yo.id, l);
+    const esp = equiposEspeciales(l);
     return [...liga.duos.values()].filter((d) => !solo || d.equipoId === solo).map((d) => {
       const p = pr.get(d.id)!, a = prAntes.get(d.id);
       return { id: d.id, nombre: d.nombre, equipo: d.equipo, equipoId: d.equipoId, precio: p.precio, media: p.media, tendencia: a ? Math.sign(p.precio - a.precio) : 0,
-        ultimo: semUlt.get(d.id)?.jugo ? semUlt.get(d.id)!.puntos : null, descansa: desc.has(d.equipoId), bloqueado: bloq.has(d.id), rival: rivalDe(d.equipoId, l) };
+        ultimo: semUlt.get(d.id)?.jugo ? semUlt.get(d.id)!.puntos : null, descansa: desc.has(d.equipoId), bloqueado: bloq.has(d.id), rival: rivalDe(d.equipoId, l), especial: esp.has(d.equipoId) };
     }).sort((a, b) => b.precio - a.precio);
   };
   // Forma (últimos 3 partidos frente a su media) y rentabilidad (puntos por estrella en la temporada)
@@ -146,13 +149,14 @@ export default async function FantasyPage({ searchParams }: { searchParams: Prom
     const solo = q.config.solo?.[l];
     // Jornada de un solo equipo: solo sus jugadores (los bloqueos de la jornada anterior siguen)
     const semUlt = liga.semana(ultima), desc = liga.descansan(l), bloq = liga.bloqueados(yo.id, l);
+    const esp = equiposEspeciales(l);
     return [...liga.jugadores.values()].filter((j) => !solo || j.equipoId === solo).map((j) => {
       const p = pr.get(j.id)!, a = prAntes.get(j.id);
       return {
         id: j.id, persona: j.persona, nombre: j.nombre, dorsal: j.dorsal, equipo: j.equipo, equipoId: j.equipoId, chica: j.chica,
         precio: p.precio, media: p.media, pj: p.pj, tendencia: a ? Math.sign(p.precio - a.precio) : 0,
         ultimo: semUlt.get(j.id)?.jugo ? semUlt.get(j.id)!.puntos : null, descansa: desc.has(j.equipoId), bloqueado: bloq.has(j.persona),
-        rival: rivalDe(j.equipoId, l), forma: formaDe(j.id),
+        rival: rivalDe(j.equipoId, l), forma: formaDe(j.id), especial: esp.has(j.equipoId),
       };
     });
   };

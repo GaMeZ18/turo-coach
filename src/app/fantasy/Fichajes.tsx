@@ -11,12 +11,15 @@ export type JugadorMercado = {
   id: string; persona: string; nombre: string; dorsal: string; equipo: string; equipoId: string; chica: boolean;
   precio: number; media: number | null; pj: number; tendencia: number; ultimo: number | null; descansa: boolean; bloqueado: boolean; rival: string | null;
   forma?: number; // 1 en forma (últimos 3 partidos muy por encima de su media), -1 de bajón
+  especial?: boolean; // su equipo juega el partido de la jornada (×1,5)
 };
-export type DuoMercado = { id: string; nombre: string; equipo: string; equipoId: string; precio: number; media: number | null; tendencia: number; ultimo: number | null; descansa: boolean; bloqueado: boolean; rival: string | null };
+export type DuoMercado = { id: string; nombre: string; equipo: string; equipoId: string; precio: number; media: number | null; tendencia: number; ultimo: number | null; descansa: boolean; bloqueado: boolean; rival: string | null; especial?: boolean };
 type Equipo = { titulares: string[]; suplente: string | null; capitan: string | null; comodin: Comodin | null; duo?: string | null };
 
 const n = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const sinAcentos = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** Etiqueta del partido de la jornada */
+const X15 = ({ si }: { si?: boolean }) => (si ? <span className="ml-1 whitespace-nowrap rounded-full bg-[var(--fx-oro)] px-1.5 py-px align-middle text-[10px] font-black text-black" title="Juega el partido de la jornada: puntúa ×1,5">⭐×1,5</span> : null);
 const ICONO_COMODIN: Record<Comodin, string> = { capitan3: "C×3", banquillo: "SUP", presupuesto: "+10⭐" };
 
 /** El equipo que estás montando se guarda en el móvil mientras pasas de «Mi equipo» al «Mercado» */
@@ -142,7 +145,7 @@ export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos 
                   <li key={d.id} className={`flex items-center gap-2.5 px-3 py-2 ${on ? "bg-[var(--fx-oro)]/10" : d.bloqueado ? "opacity-55" : ""}`}>
                     <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-white/10 text-lg">📋</span>
                     <div className="min-w-0 flex-1">
-                      <Link href={`/fantasy?v=jugador&id=${encodeURIComponent(d.id)}`} className="block truncate font-semibold underline-offset-2 hover:underline">{d.nombre} <span className="text-[11px] font-normal text-[var(--fx-oro)]">📈</span></Link>
+                      <Link href={`/fantasy?v=jugador&id=${encodeURIComponent(d.id)}`} className="block truncate font-semibold underline-offset-2 hover:underline">{d.nombre} <span className="text-[11px] font-normal text-[var(--fx-oro)]">📈</span><X15 si={d.especial} /></Link>
                       <p className="flex flex-wrap items-center gap-x-2 text-[11px] fx-suave"><Sigla equipo={d.equipo} /><span>Media {d.media !== null ? n(d.media) : "–"}</span><span>Últ: {d.ultimo !== null ? n(d.ultimo) : "–"}</span></p>
                       {d.descansa ? <p className="text-[11px] font-semibold text-amber-300"><Moon size={10} className="inline" /> Descansa</p> : d.rival && <p className="truncate text-[11px] text-white/80">🏀 {d.rival}</p>}
                       {d.bloqueado && <p className="text-[11px] font-semibold text-red-400"><Lock size={10} className="inline" /> Bloqueado</p>}
@@ -172,7 +175,7 @@ export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos 
               <li key={j.id} className={`flex items-center gap-2.5 px-3 py-2 ${dentro ? "bg-[var(--fx-oro)]/10" : no ? "opacity-55" : ""}`}>
                 <Camiseta dorsal={j.dorsal} equipo={j.equipo} size={34} />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/fantasy?v=jugador&id=${encodeURIComponent(j.id)}`} className="block truncate font-semibold underline-offset-2 hover:underline">{j.nombre} <span className="text-[11px] font-normal text-[var(--fx-oro)]">📈</span></Link>
+                  <Link href={`/fantasy?v=jugador&id=${encodeURIComponent(j.id)}`} className="block truncate font-semibold underline-offset-2 hover:underline">{j.nombre} <span className="text-[11px] font-normal text-[var(--fx-oro)]">📈</span><X15 si={j.especial} /></Link>
                   <p className="flex flex-wrap items-center gap-x-2 text-[11px] fx-suave">
                     <Sigla equipo={j.equipo} />
                     <span>Media {j.media !== null ? n(j.media) : "–"}</span>
@@ -223,7 +226,7 @@ export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos 
       <div className="flex items-center gap-2.5 rounded-xl bg-[#0c1430] px-2.5 py-2">
         <Camiseta dorsal={j.dorsal} equipo={j.equipo} size={32} />
         <div className="min-w-0 flex-1">
-          <Link href={`/fantasy?v=jugador&id=${encodeURIComponent(j.id)}`} className="block truncate font-semibold">{j.nombre}</Link>
+          <Link href={`/fantasy?v=jugador&id=${encodeURIComponent(j.id)}`} className="block truncate font-semibold">{j.nombre}<X15 si={j.especial} /></Link>
           <p className="flex min-w-0 gap-2 text-[11px] fx-suave"><Sigla equipo={j.equipo} /> {j.descansa ? <span className="font-semibold text-amber-300">Descansa</span> : j.rival && <span className="truncate text-white/80">{j.rival}</span>}</p>
         </div>
         <span className="text-sm font-bold">{j.precio}⭐</span>
@@ -253,7 +256,7 @@ export default function Fichajes({ modo, jornada, nombre, cierre, mercado, duos 
           <div className="flex items-center gap-2.5 rounded-xl bg-[#0c1430] px-2.5 py-2">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10">📋</span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold">{duo.nombre}</p>
+              <p className="truncate font-semibold">{duo.nombre}<X15 si={duo.especial} /></p>
               <p className="flex min-w-0 gap-2 text-[11px] fx-suave"><Sigla equipo={duo.equipo} /> {duo.descansa ? <span className="font-semibold text-amber-300">Descansa</span> : duo.rival && <span className="truncate text-white/80">{duo.rival}</span>}</p>
             </div>
             <span className="text-sm font-bold">{duo.precio}⭐</span>
